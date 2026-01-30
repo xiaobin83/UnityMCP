@@ -23,6 +23,7 @@ namespace UnityMCP.Editor
         private static readonly Queue<LogEntry> logBuffer = new Queue<LogEntry>();
         private static readonly int maxLogBufferSize = 1000;
         private static bool isLoggingEnabled = true;
+        private static bool isErrorLoggingEnabled = false;
     
         // Public properties for the debug window
         public static bool IsConnected => isConnected;
@@ -43,6 +44,11 @@ namespace UnityMCP.Editor
                     Application.logMessageReceived -= HandleLogMessage;
                 }
             }
+        }
+        public static bool IsErrorLoggingEnabled
+        {
+            get => isErrorLoggingEnabled;
+            set => isErrorLoggingEnabled = value;
         }
     
         private class LogEntry
@@ -174,21 +180,30 @@ namespace UnityMCP.Editor
             catch (OperationCanceledException)
             {
                 lastErrorMessage = "[UnityMCP] Connection attempt timed out";
-                Debug.LogError(lastErrorMessage);
+                if (isErrorLoggingEnabled)
+                {
+                    Debug.LogError(lastErrorMessage);
+                }
                 isConnected = false;
             }
             catch (WebSocketException we)
             {
                 lastErrorMessage = $"[UnityMCP] WebSocket error: {we.Message}\nDetails: {we.InnerException?.Message}";
-                Debug.LogError(lastErrorMessage);
-                Debug.LogError($"[UnityMCP] Stack trace: {we.StackTrace}");
+                if (isErrorLoggingEnabled)
+                {
+                    Debug.LogError(lastErrorMessage);
+                    Debug.LogError($"[UnityMCP] Stack trace: {we.StackTrace}");
+                }
                 isConnected = false;
             }
             catch (Exception e)
             {
                 lastErrorMessage = $"[UnityMCP] Failed to connect to MCP Server: {e.Message}\nType: {e.GetType().Name}";
-                Debug.LogError(lastErrorMessage);
-                Debug.LogError($"[UnityMCP] Stack trace: {e.StackTrace}");
+                if (isErrorLoggingEnabled)
+                {
+                    Debug.LogError(lastErrorMessage);
+                    Debug.LogError($"[UnityMCP] Stack trace: {e.StackTrace}");
+                }
                 isConnected = false;
             }
         }

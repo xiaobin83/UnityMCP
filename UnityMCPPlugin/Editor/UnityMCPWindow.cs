@@ -49,9 +49,17 @@ namespace UnityMCP.Editor
 
                 EditorGUILayout.Space(10);
 
+                // Error logging toggle
+                EditorGUILayout.Space(10);
+                EditorGUILayout.BeginHorizontal(EditorStyles.helpBox);
+                EditorGUILayout.LabelField("Enable Error Logging:", GUILayout.Width(150));
+                UnityMCPConnection.IsErrorLoggingEnabled = EditorGUILayout.Toggle(UnityMCPConnection.IsErrorLoggingEnabled, GUILayout.Width(30));
+                EditorGUILayout.EndHorizontal();
+
                 // Last error message if any
                 if (!string.IsNullOrEmpty(UnityMCPConnection.LastErrorMessage))
                 {
+                    EditorGUILayout.Space(10);
                     EditorGUILayout.LabelField("Last Error:", EditorStyles.boldLabel);
                     scrollPosition = EditorGUILayout.BeginScrollView(scrollPosition, EditorStyles.helpBox, GUILayout.ExpandHeight(true));
                     EditorGUILayout.HelpBox(UnityMCPConnection.LastErrorMessage, MessageType.Error);
