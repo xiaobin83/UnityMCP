@@ -48,6 +48,12 @@ class UnityMCPServer {
   } | null = null;
   private commandStartTime: number | null = null;
 
+  // Add editor state request promise handling
+  private editorStatePromise: {
+    resolve: (value: any) => void;
+    reject: (reason?: any) => void;
+  } | null = null;
+
   constructor() {
     // Initialize MCP Server
     this.server = new Server(
@@ -135,6 +141,12 @@ class UnityMCPServer {
         }
 
         this.editorState = filteredData;
+
+        // Resolve the pending editor state promise if any
+        if (this.editorStatePromise) {
+          this.editorStatePromise.resolve(filteredData);
+          this.editorStatePromise = null;
+        }
         break;
       
       case 'commandResult':
@@ -368,9 +380,12 @@ class UnityMCPServer {
             );
           }
 
-          let responseData: any;
-
           try {
+            // Request editor state from Unity
+            await this.requestEditorStateFromUnity();
+
+            let responseData: any;
+
             switch (format) {
               case 'Raw':
                 responseData = this.editorState;
@@ -600,6 +615,41 @@ class UnityMCPServer {
     }
 
     return filteredLogs;
+  }
+
+  private async requestEditorStateFromUnity(): Promise<void> {
+    return new Promise((resolve, reject) => {
+      // Set up the promise for editor state response
+      this.editorStatePromise = { resolve, reject };
+
+      // Send request to Unity
+      try {
+        this.unityConnection?.send(JSON.stringify({
+          type: 'requestEditorState'
+        }));
+
+        // Set timeout for the request
+        const timeoutId = setTimeout(() => {
+          if (this.editorStatePromise) {
+            this.editorStatePromise.reject(new Error('Editor state request timed out'));
+            this.editorStatePromise = null;
+          }
+        }, 5000);
+
+        // Store timeout id to clear later
+        const originalResolve = resolve;
+        resolve = (value: any) => {
+          clearTimeout(timeoutId);
+          originalResolve(value);
+        };
+
+      } catch (error) {
+        if (this.editorStatePromise) {
+          this.editorStatePromise.reject(error);
+          this.editorStatePromise = null;
+        }
+      }
+    });
   }
 
   private async cleanup() {

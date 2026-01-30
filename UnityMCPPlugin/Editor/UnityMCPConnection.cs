@@ -169,7 +169,7 @@ namespace UnityMCP.Editor
                 isConnected = true;
                 Debug.Log("[UnityMCP] Successfully connected to MCP Server");
                 StartReceiving();
-                StartSendingEditorState();
+                // StartSendingEditorState(); // Disabled - now using lazy loading
             }
             catch (OperationCanceledException)
             {
@@ -248,11 +248,33 @@ namespace UnityMCP.Editor
                     case "executeEditorCommand":
                         ExecuteEditorCommand(data["data"].ToString());
                         break;
+                    case "requestEditorState":
+                        SendEditorStateOnRequest();
+                        break;
                 }
             }
             catch (Exception e)
             {
                 Debug.LogError($"Error handling message: {e.Message}");
+            }
+        }
+
+        private static async void SendEditorStateOnRequest()
+        {
+            try
+            {
+                var state = GetEditorState();
+                var message = JsonConvert.SerializeObject(new
+                {
+                    type = "editorState",
+                    data = state
+                });
+                var buffer = Encoding.UTF8.GetBytes(message);
+                await webSocket.SendAsync(new ArraySegment<byte>(buffer), WebSocketMessageType.Text, true, cts.Token);
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"Error sending editor state on request: {e.Message}");
             }
         }
 

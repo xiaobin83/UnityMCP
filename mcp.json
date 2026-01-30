@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "unitymcp": {
+      "command": "npx",
+      "args": [
+        "ts-node",
+        "src/index.ts"
+      ],
+      "cwd": "${workspaceFolder}/unity-mcp-server",
+      "env": {
+        "UNITYMCP_PORT": "8080",
+        "UNITYMCP_HOST": "localhost",
+        "UNITYMCP_PROTOCOL": "ws"
+      }
+    }
+  }
+}
